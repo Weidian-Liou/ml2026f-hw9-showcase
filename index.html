@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>機器學習 HW09 FontDiffuser 作品集｜114598044</title>
+<style>
+@font-face{font-family:MOE;src:url(fonts/MOE114598044.woff2) format("woff2"),url(fonts/MOE114598044.ttf) format("truetype")}
+@font-face{font-family:Big5;src:url(fonts/Big5114598044.woff2) format("woff2"),url(fonts/Big5114598044.ttf) format("truetype")}
+@font-face{font-family:noto;src:url(fonts/noto114598044.woff2) format("woff2"),url(fonts/noto114598044.ttf) format("truetype")}
+body{max-width:960px;margin:0 auto;padding:24px 16px;font-family:system-ui,sans-serif;background:#faf9f6;color:#222;line-height:1.6}
+button{font:inherit;padding:8px 14px;margin:0 6px 6px 0;border:1px solid #999;border-radius:6px;background:#fff;color:#222;cursor:pointer}
+button[aria-pressed=true]{background:#333;color:#fff}
+button:disabled{opacity:.4;cursor:default}
+textarea{width:100%;box-sizing:border-box;font-size:36px;padding:12px}
+#chars{font-size:34px;overflow-wrap:anywhere;background:#fff;border:1px solid #ddd;border-radius:8px;padding:16px;min-height:200px}
+</style>
+</head>
+<body>
+<h1>FontDiffuser 手寫字型作品集</h1>
+<p>機器學習 115-1 HW09｜學號 114598044</p>
+<div id="tabs"></div>
+<p id="info" aria-live="polite"></p>
+<p id="links"></p>
+<h2>試打區</h2>
+<textarea id="try" rows="3">天地玄黃，宇宙洪荒。日月盈昃，辰宿列張。</textarea>
+<h2>推論結果</h2>
+<p><button id="prev">上一頁</button><button id="next">下一頁</button><span id="pageno"></span></p>
+<div id="chars"></div>
+<script>
+const SETS=[["MOE","Simple baseline","simple"],["Big5","Medium baseline","medium"],["noto","Strong baseline","strong"]];
+const SIZE=1000,$=id=>document.getElementById(id);
+let chars=[],page=0,current;
+function draw(){
+  const pages=Math.max(1,Math.ceil(chars.length/SIZE));
+  $("chars").textContent=chars.slice(page*SIZE,(page+1)*SIZE).join("");
+  $("pageno").textContent=`第 ${page+1} / ${pages} 頁`;
+  $("prev").disabled=page===0;$("next").disabled=page>=pages-1;
+}
+async function show([font,label,key]){
+  current=font;chars=[];page=0;draw();
+  for(const b of $("tabs").children)b.setAttribute("aria-pressed",b.dataset.font===font);
+  $("chars").style.fontFamily=$("try").style.fontFamily=font;
+  const name=font+"114598044";
+  $("links").innerHTML=`下載字型：<a href="fonts/${name}.ttf" download>${name}.ttf</a>｜<a href="fonts/${name}.woff2" download>${name}.woff2</a>`;
+  $("info").textContent=`${label}：載入中…`;
+  try{
+    const res=await fetch(`1151_ml_${key}_baseline.txt`);
+    if(!res.ok)throw new Error("找不到字表");
+    const list=Array.from(await res.text()).filter(c=>c.trim());
+    const loaded=await document.fonts.load(`34px ${font}`,"天");
+    if(current!==font)return;
+    chars=list;draw();
+    $("info").textContent=`${label}：推論字表共 ${list.length} 字，字型 ${name}`+(loaded.length?"":"（字型沒有載入）");
+  }catch(e){
+    if(current===font)$("info").textContent=`${label}：載入失敗，請檢查 fonts 資料夾和檔名`;
+  }
+}
+for(const s of SETS){
+  const b=document.createElement("button");
+  b.textContent=`${s[1]}（${s[0]}）`;b.dataset.font=s[0];b.onclick=()=>show(s);$("tabs").append(b);
+}
+$("prev").onclick=()=>{page--;draw()};
+$("next").onclick=()=>{page++;draw()};
+show(SETS[0]);
+</script>
+</body>
+</html>
